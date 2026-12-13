@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>카드뉴스 작업실</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#202820;font:15px system-ui,sans-serif}header{padding:20px clamp(16px,4vw,58px);display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #dce2d8}h1{font-size:21px;margin:0}h2{font-size:18px}button,select,input,textarea{font:inherit} #ideas article{padding:12px;margin:9px 0;border:1px solid #cbd5c9;border-radius:10px} #ideas article p{margin:6px 0} #refs{overflow-wrap:anywhere} iframe{width:100%;height:80px;border:0}button{cursor:pointer;border:1px solid #cbd5c9;border-radius:9px;background:#fff;padding:9px 13px;color:inherit}button[aria-pressed=true]{border-color:#377747;background:#e2f1de}.primary{background:#246538;color:white;border-color:#246538}.layout{max-width:1350px;margin:auto;padding:22px;display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:18px}.board,.panel,.results{border:1px solid #dce2d8;border-radius:15px;background:#fff;padding:20px}.board{min-height:220px;background:repeating-linear-gradient(0deg,transparent 0 27px,#e9eee7 27px 28px),#f9fbf7}.flow{display:flex;align-items:center;gap:12px;margin:28px 0}.node{text-align:left;padding:14px;flex:1;min-width:0}.node strong,.node small{display:block}.node small{margin-top:6px;color:#486052}.arrow{color:#377747;font-size:22px}.results{margin-top:18px}.panel{align-self:start}label{display:block;margin:14px 0 5px}input:not([type=file]),textarea,select{display:block;width:100%;border:1px solid #cbd5c9;border-radius:8px;padding:9px;background:white;color:inherit}input[type=file]{max-width:100%}textarea{min-height:85px;resize:vertical}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}canvas{display:block;width:min(100%,430px);height:auto;margin:auto;background:#222}p{line-height:1.6}#status{min-height:24px;color:#355e40}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}@media(max-width:740px){.layout{grid-template-columns:1fr;padding:12px}.panel{grid-row:2}.left{display:contents}.board{min-height:160px}.results{margin-top:0;grid-row:3}}
+.mode{padding:0;margin:14px 0;border:0;min-width:0}.mode legend{padding:0;margin-bottom:6px}.mode div{display:flex;gap:8px;flex-wrap:wrap}.mode label{margin:0;position:relative;flex:1;min-width:110px}.mode input[type=radio]{position:absolute;width:1px;height:1px;opacity:0;padding:0}.mode span{display:block;padding:10px;border:1px solid #cbd5c9;border-radius:9px;text-align:center;cursor:pointer}.mode input:checked + span{background:#e2f1de;border-color:#377747}.mode input:focus-visible + span{outline:2px solid #246538;outline-offset:2px}
+.style-field,.color-field{padding:0;margin:16px 0 10px;border:0;min-width:0}.style-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:7px 0}.style-grid button{padding:9px 6px}.swatch-pair{display:flex;gap:4px;justify-content:center;margin-bottom:6px}.mini-cover,.mini-body{display:block;width:28px;height:35px;border-radius:3px;background:var(--main);position:relative;overflow:hidden}.mini-body{background:var(--paper)}.mini-cover:after,.mini-body:after{content:"";position:absolute;left:5px;right:5px;height:3px;top:19px;background:var(--accent);box-shadow:0 5px 0 var(--accent)}.mini-body:after{background:var(--main);box-shadow:0 5px 0 var(--main)}.essay .mini-body:before,.product .mini-cover:before,.product .mini-body:before{content:"";position:absolute;inset:0 0 50%;background:var(--accent);opacity:.55}.checklist .mini-body:after{left:12px;top:11px}.poster .mini-body{background:var(--accent)}.palette-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;margin-bottom:8px}.palette-row label{grid-column:1/-1;margin-bottom:0}.palette-row input[type=color]{padding:2px;width:42px;height:36px;border:1px solid #cbd5c9;border-radius:8px}
+</style>
+<header><h1>카드뉴스 작업실</h1><button class="primary" id="run">전체 실행</button></header>
+<main class="layout">
+<div class="left">
+<section class="board"><h2>작업 흐름</h2><div class="flow"><button class="node" id="researchNode" aria-pressed="true"><strong>자료 조사</strong><small id="researchState">입력 대기</small></button><span class="arrow" aria-hidden="true">→</span><button class="node" id="sourceNode" aria-pressed="false"><strong>자료 정리</strong><small id="sourceState">입력 대기</small></button><span class="arrow" aria-hidden="true">→</span><button class="node" id="cardNode" aria-pressed="false"><strong>카드뉴스</strong><small id="cardState">실행 대기</small></button></div><div id="status" role="status"></div></section>
+<section class="results"><h2>결과 미리보기</h2><p id="empty">자료를 입력하고 실행하면 7장 카드가 여기에 표시됩니다.</p><div id="output" hidden><div class="controls" id="pages"></div><canvas id="preview" width="1080" height="1350" aria-label="카드 미리보기"></canvas><label for="copy">현재 장 문구</label><textarea id="copy"></textarea><label for="highlight">강조 구절</label><input id="highlight"><label for="pagePhoto">현재 장 사진</label><input id="pagePhoto" type="file" accept="image/*"><div class="controls"><button id="replaceStock" hidden>이 장만 다른 사진으로 교체</button></div><p id="photoCredit" hidden></p><div class="controls"><button class="primary" id="saveAll">7장 PNG 한 번에 저장</button><button id="save">현재 장 PNG 저장</button><button id="json">원고 JSON 저장</button></div></div></section>
+</div>
+<aside class="panel">
+<section id="researchPanel"><h2>자료 조사</h2><p>주제로 검색하고, 카드에 쓸 사실과 출처를 남겨 주세요.</p><fieldset class="mode"><legend>입력 방식</legend><div><label><input type="radio" name="mode" value="topic" checked><span>키워드로 시작</span></label><label><input type="radio" name="mode" value="business"><span>내 사업 소개</span></label></div></fieldset><label for="topic" id="topicLabel">주제 또는 키워드</label><input id="topic" maxlength="65" placeholder="제주 반려견 동반 카페"><details><summary>AI 기능에 사용할 수업 코드</summary><label for="code">수업 코드</label><input id="code" type="password" autocomplete="off" maxlength="128"></details>
+<div class="controls"><button class="primary" id="aiResearch">AI가 조사하고 5가지 추천</button><button id="search">직접 웹 검색</button><button id="demo">예시 추천 5개 보기</button></div>
+<p id="researchHint" role="status"></p><div id="ideas"></div><div id="refs" hidden></div><iframe id="suggestions" title="Google 검색 제안" sandbox="allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+<details id="manual"><summary>내 자료로 시작하기</summary><label for="notes">확인한 내용 · 줄마다 하나씩</label><textarea id="notes" placeholder="출처에서 확인한 사실을 적어 주세요."></textarea><label for="links">출처 링크 · 줄마다 하나씩</label><textarea id="links" placeholder="https://…"></textarea><div class="controls"><button id="researchRun">조사 결과 확정</button><button id="sample">예시 채우기</button></div></details></section>
+<section id="sourcePanel" hidden><h2>자료 정리</h2><p>입력한 내용을 정리해 카드뉴스 단계로 전달합니다.</p><label for="facts">소개할 내용 · 줄마다 하나씩</label><textarea id="facts" placeholder="실내 동반 가능&#10;10kg 이하&#10;캐리어 필요"></textarea><label for="action">마무리 문구</label><input id="action" maxlength="100" placeholder="방문 전 동반 조건을 확인해 주세요."><fieldset class="style-field"><legend>카드뉴스 스타일</legend><div class="style-grid"></div></fieldset><div class="controls"><button id="sourceRun">자료 정리</button><button class="primary" id="aiCopy">이 안으로 AI 원고 7장 만들기</button></div><pre id="handoff" hidden style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section>
+<section id="cardPanel" hidden><h2>카드뉴스 설정</h2><fieldset class="style-field"><legend>카드뉴스 스타일</legend><div class="style-grid"></div></fieldset>
+<fieldset class="color-field"><legend>브랜드 색상</legend><div id="colors"></div><button id="resetColors">기본 색상으로</button></fieldset><label for="cover">표지 사진</label><input type="file" id="cover" accept="image/*"><label for="bodyPhoto">본문 공통 사진</label><input type="file" id="bodyPhoto" accept="image/*"><label for="logo">로고</label><input type="file" id="logo" accept="image/*"><div class="controls"><button id="cardRun">자료로 7장 배치</button></div><div class="controls"><button id="fillStock">본문(02~07장) 웹 이미지 자동 채우기</button></div><p id="stockStatus" role="status"></p><p>웹 사진 제공 <a href="https://unsplash.com/?utm_source=cardnews_classroom&amp;utm_medium=referral" target="_blank" rel="noopener noreferrer">Unsplash</a></p>
+<details><summary>표지 AI 배경 생성 · 선택</summary><label for="personalKey">내 Gemini API 키</label><input type="password" id="personalKey" autocomplete="off"><label for="imagePrompt">배경 설명</label><input id="imagePrompt" maxlength="500" placeholder="햇살이 비치는 제주 카페 내부 사진"><div class="controls"><button id="aiImage">표지 AI 배경 생성</button></div><p>개인 키의 사용량이 차감됩니다. 입력한 키는 배경 생성 요청에만 사용합니다.</p></details></section>
+</aside>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const currentMode = () => document.querySelector('input[name="mode"]:checked').value;
+const canvas = byId('preview');
+const ctx = canvas.getContext('2d');
+const assets = {};
+let research = null;
+let source = null;
+let chosen = null;
+let features = {ready:false,imageReady:false,stockReady:false};
+let stockPending = false;
+let topicVersion = 0;
+let inputVersion = 0;
+let cards = [];
+let active = 0;
+const styles = {
+  essay:{name:'사진 에세이형',main:'#080908',accent:'#eb602e',paper:'#fdfdfb'},
+  checklist:{name:'체크리스트형',main:'#25543d',accent:'#a9d38b',paper:'#f3f7ee'},
+  product:{name:'상품·서비스형',main:'#613420',accent:'#df7d4e',paper:'#fff4df'},
+  poster:{name:'포스터형',main:'#3f2a78',accent:'#fbd253',paper:'#f4eefc'}
+};
+let style = 'essay';
+const overrides = {};
+const paletteKeys = {main:'메인 색상',accent:'강조 색상',paper:'배경 색상'};
+function palette() {
+  return {...styles[style],...overrides};
+}
+function luminance(hex) {
+  const channel = offset => {
+    const value = parseInt(hex.slice(offset,offset + 2),16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return channel(1) * .2126 + channel(3) * .7152 + channel(5) * .0722;
+}
+function contrast(a,b) {
+  const levels = [luminance(a),luminance(b)].sort((x,y)=>y-x);
+  return (levels[0] + .05) / (levels[1] + .05);
+}
+function ink(bg) { return contrast('#ffffff',bg) >= contrast('#111111',bg) ? '#ffffff' : '#111111'; }
+function accentInk(accent,bg) { return contrast(accent,bg) >= 4.5 ? accent : ink(bg); }
+const styleButtons = [];
+function syncStyles() {
+  const colors = palette();
+  for (const {button,key} of styleButtons) {
+    button.setAttribute('aria-pressed',String(key === style));
+    const swatches = {...styles[key],...overrides};
+    for (const [name,css] of [['main','--main'],['accent','--accent'],['paper','--paper']]) {
+      button.style.setProperty(css,swatches[name]);
+    }
+  }
+  for (const key of Object.keys(paletteKeys)) {
+    byId('picker-' + key).value = colors[key];
+    byId('hex-' + key).value = overrides[key] || '';
+    byId('hex-' + key).placeholder = styles[style][key];
+    byId('hex-' + key).setCustomValidity('');
+  }
+  draw();
+}
+for (const grid of document.querySelectorAll('.style-grid')) {
+  for (const [key,info] of Object.entries(styles)) {
+    const button = document.createElement('button');
+    const pairs = document.createElement('span');
+    pairs.className = 'swatch-pair';
+    pairs.setAttribute('aria-hidden','true');
+    for (const role of ['cover','body']) {
+      const miniature = document.createElement('span');
+      miniature.className = 'mini-' + role;
+      pairs.append(miniature);
+    }
+    button.className = key;
+    button.append(pairs,info.name);
+    button.onclick = () => {
+      if (style !== key) inputVersion++;
+      style = key;
+      syncStyles();
+    };
+    styleButtons.push({button,key});
+    grid.append(button);
+  }
+}
+for (const [key,labelText] of Object.entries(paletteKeys)) {
+  const row = document.createElement('div');
+  const label = document.createElement('label');
+  const hex = document.createElement('input');
+  const picker = document.createElement('input');
+  row.className = 'palette-row';
+  label.htmlFor = hex.id = 'hex-' + key;
+  label.textContent = labelText;
+  hex.maxLength = 7;
+  picker.id = 'picker-' + key;
+  picker.type = 'color';
+  picker.setAttribute('aria-label',labelText + ' 선택');
+  picker.oninput = () => { overrides[key] = picker.value; syncStyles(); };
+  hex.onchange = () => {
+    const value = hex.value.trim();
+    if (value && !/^#[0-9a-f]{6}$/i.test(value)) {
+      hex.setCustomValidity('#0556C9처럼 입력해 주세요.');
+      hex.reportValidity();
+      return;
+    }
+    if (value) overrides[key] = value; else delete overrides[key];
+    syncStyles();
+  };
+  row.append(label,hex,picker);
+  byId('colors').append(row);
+}
+byId('resetColors').onclick = () => {
+  for (const key of Object.keys(overrides)) delete overrides[key];
+  syncStyles();
+};
+syncStyles();
+const report = message => byId('status').textContent = message;
+function selectNode(name) {
+  for (const node of ['research', 'source', 'card']) {
+    byId(node + 'Panel').hidden = node !== name;
+    byId(node + 'Node').setAttribute('aria-pressed', String(node === name));
+  }
+}
+const linesFrom = id => byId(id).value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+function prepareResearch() {
+  const topic = byId('topic').value.trim();
+  if (!topic) {
+    selectNode('research');
+    byId('topic').focus();
+    report('주제 또는 상호를 입력해 주세요.');
+    return false;
+  }
+  const links = linesFrom('links');
+  const validLinks = links.every(link => {
+    try { return ['https:', 'http:'].includes(new URL(link).protocol); }
+    catch { return false; }
+  });
+  if (!validLinks) {
+    selectNode('research');
+    byId('links').focus();
+    report('출처는 http:// 또는 https://로 시작하는 링크로 입력해 주세요.');
+    return false;
+  }
+  research = {topic, mode: currentMode(), notes: linesFrom('notes'), links, idea: chosen};
+  byId('researchState').textContent = research.notes.length + '개 조사 메모';
+  report('조사 결과를 확정했습니다.');
+  return true;
+}
+function prepareSource() {
+  if (!research) {
+    selectNode('research');
+    report('자료 조사 단계부터 실행해 주세요.');
+    return false;
+  }
+  const facts = [...new Set([...linesFrom('facts'), ...research.notes])];
+  source = {...research, facts, action: byId('action').value.trim()};
+  byId('handoff').hidden = false;
+  byId('handoff').textContent = JSON.stringify(source, null, 2);
+  byId('sourceState').textContent = '정리 완료';
+  byId('cardState').textContent = '입력 준비됨';
+  if (facts.length > 5) {
+    report('자료를 정리했습니다. 직접 배치할 때는 앞의 다섯 항목을 사용합니다.');
+  } else {
+    report('자료를 정리했습니다.');
+  }
+  return true;
+}
+function makeCards() {
+  if (!source) {
+    selectNode('source');
+    report('자료 정리 단계를 먼저 실행해 주세요.');
+    return;
+  }
+  const {topic, facts, action, mode} = source;
+  const prompts = mode === 'business'
+    ? ['고객에게 가장 먼저 알리고 싶은 점을 적어 보세요.', '이용할 때 도움이 되는 정보를 적어 보세요.', '서비스의 특징을 적어 보세요.', '방문 전에 알아둘 점을 적어 보세요.', '자주 받는 질문에 답해 보세요.']
+    : ['이 주제를 소개하는 문장을 적어 보세요.', '첫 번째로 확인할 점을 적어 보세요.', '두 번째로 확인할 점을 적어 보세요.', '바로 해볼 수 있는 일을 적어 보세요.', '기억할 내용을 한 문장으로 적어 보세요.'];
+  const draft = [
+    {text: source.idea ? source.idea.title : topic + '\n한눈에 보기', accent: source.idea ? '' : '한눈에 보기'},
+    ...prompts.map((prompt, i) => ({text: facts[i] || prompt, accent: facts[i]?.length < 25 ? facts[i] : ''})),
+    {text: action || '저장해 두고\n필요할 때 확인하세요.', accent: action || '저장해 두고'}
+  ];
+  showCards(draft);
+  report(facts.length > 5 ? '앞의 다섯 항목으로 7장을 만들었습니다.' : '7장 초안을 만들었습니다.');
+}
+let renderedSource = null;
+function showCards(next) {
+  const previous = cards;
+  cards = next.map((card,i) => {
+    const old = previous[i];
+    if (old?.stock) {
+      old.photo?.close();
+      return {...card};
+    }
+    return {...card,photo:old?.photo};
+  });
+  stockStatus('');
+  renderedSource = source;
+  byId('empty').hidden = true;
+  byId('output').hidden = false;
+  byId('cardState').textContent = '7장 생성 완료';
+
+  const pages = byId('pages');
+  pages.replaceChildren();
+  cards.forEach((_, i) => {
+    const button = document.createElement('button');
+    button.textContent = String(i + 1).padStart(2, '0');
+    button.addEventListener('click', () => show(i));
+    pages.append(button);
+  });
+  show(0);
+}
+function show(index) {
+  active = index;
+  byId('copy').value = cards[index].text;
+  byId('highlight').value = cards[index].accent;
+  byId('pagePhoto').value = '';
+  updateStockControls();
+  Array.from(byId('pages').children).forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+  draw();
+}
+function photo(image, height, y = 0, x = 0, areaWidth = 1080) {
+  if (!image) return;
+  const scale = Math.max(areaWidth / image.width, height / image.height);
+  const width = image.width * scale;
+  const drawnHeight = image.height * scale;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, areaWidth, height);
+  ctx.clip();
+  ctx.drawImage(image, x + (areaWidth - width) / 2, y + (height - drawnHeight) / 2, width, drawnHeight);
+  ctx.restore();
+}
+function write(card, center, size, maxHeight, family, color, accent) {
+  const chars = Array.from(card.text);
+  const start = card.accent ? card.text.indexOf(card.accent) : -1;
+  const end = start + card.accent.length;
+  let lines;
+  function layout() {
+    ctx.font = size + 'px ' + family;
+    const result = [[]];
+    let width = 0;
+    let offset = 0;
+    for (const char of chars) {
+      const span = {char, width:ctx.measureText(char).width, marked:start >= 0 && offset >= start && offset < end};
+      offset += char.length;
+      if (char === '\n' || width + span.width > 875) {
+        result.push([]);
+        width = 0;
+      }
+      if (char !== '\n') {
+        result.at(-1).push(span);
+        width += span.width;
+      }
+    }
+    return result;
+  }
+  lines = layout();
+  while (lines.length * size * 1.45 > maxHeight && size > 32) {
+    size -= 2;
+    lines = layout();
+  }
+  if (lines.length * size * 1.45 > maxHeight) return false;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  lines.forEach((line, i) => {
+    let x = (1080 - line.reduce((sum, span) => sum + span.width, 0)) / 2;
+    for (const span of line) {
+      ctx.fillStyle = span.marked ? accent : color;
+      ctx.fillText(span.char, x, center + (i - (lines.length - 1) / 2) * size * 1.45);
+      x += span.width;
+    }
+  });
+  return true;
+}
+function draw(page = active, updateEditor = true) {
+  if (!cards.length) return;
+  const cover = page === 0;
+  const body = page > 0 && page < 6;
+  const colors = palette();
+  const card = cards[page];
+  const image = card.photo || (cover ? assets.cover : body ? assets.bodyPhoto : null);
+  let bg = body ? colors.paper : colors.main;
+  let textY = 675;
+  let size = cover ? 76 : 61;
+  let maxHeight = 760;
+  let font = 'system-ui,sans-serif';
+  let headerInk = ink(bg);
+  let textInk = headerInk;
+  let mark = accentInk(colors.accent,bg);
+
+  if (style === 'checklist') bg = colors.paper;
+  if (style === 'poster' && body && page % 2 === 1) bg = colors.accent;
+  ctx.fillStyle = bg;
+  ctx.fillRect(0,0,1080,1350);
+  textInk = headerInk = ink(bg);
+  mark = accentInk(style === 'poster' && body && page % 2 === 1 ? colors.main : colors.accent,bg);
+
+  if (style === 'essay' && cover && image) {
+    photo(image,1350);
+    const gradient = ctx.createLinearGradient(0,0,0,1350);
+    gradient.addColorStop(0,'#0008');
+    gradient.addColorStop(.55,'#0006');
+    gradient.addColorStop(1,'#000');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0,0,1080,1350);
+    headerInk = textInk = '#ffffff';
+    mark = accentInk(overrides.accent || '#ffe583','#111111');
+    textY = 1080;
+    maxHeight = 340;
+  } else if (image && (style === 'checklist' || style === 'poster' || (!cover && !body))) {
+    const inset = style === 'checklist' ? 85 : style === 'poster' ? 64 : 0;
+    const top = inset ? 160 : 0;
+    photo(image,600,top,inset,1080 - inset * 2);
+    if (!inset) {
+      ctx.fillStyle = '#0008';
+      ctx.fillRect(38,42,75,65);
+      headerInk = '#ffffff';
+    }
+    textY = top + 600 + (inset ? 230 : 350);
+    size = cover ? 68 : 55;
+    maxHeight = 335;
+  } else if ((style === 'essay' && body) || (style === 'product' && image)) {
+    const height = style === 'essay' ? 690 : 800;
+    ctx.fillStyle = colors.main;
+    ctx.fillRect(0,0,1080,height);
+    photo(image,height);
+    headerInk = image ? '#ffffff' : ink(colors.main);
+    if (image) {
+      ctx.fillStyle = '#0008';
+      ctx.fillRect(38,42,75,65);
+    }
+    if (style === 'essay') {
+      font = '"Noto Serif CJK KR","Batang",serif';
+      ctx.fillStyle = textInk;
+      ctx.font = '110px Georgia, serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      ctx.fillText('“',540,850);
+      textY = 1060;
+      size = 49;
+    } else {
+      textY = 1040;
+      size = cover ? 63 : 52;
+    }
+    maxHeight = 345;
+  } else if (style === 'checklist' || style === 'poster') {
+    ctx.strokeStyle = style === 'checklist' ? colors.main : ink(bg);
+    ctx.lineWidth = style === 'checklist' ? 8 : 16;
+    ctx.strokeRect(64,155,952,1070);
+    if (style === 'checklist') {
+      ctx.fillStyle = colors.accent;
+      ctx.fillRect(135,270,152,12);
+      if (contrast(colors.main,bg) >= 4.5) textInk = colors.main;
+    } else {
+      size = cover ? 95 : 76;
+      font = '"Arial Black",system-ui,sans-serif';
+    }
+  }
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.font = 'bold 30px system-ui';
+  ctx.fillStyle = headerInk;
+  ctx.fillText(String(page + 1).padStart(2,'0'),52,60);
+  if (assets.logo) {
+    const scale = Math.min(110 / assets.logo.width,110 / assets.logo.height);
+    ctx.drawImage(assets.logo,1032 - assets.logo.width * scale,42,assets.logo.width * scale,assets.logo.height * scale);
+  }
+  const fits = write(card,textY,size,maxHeight,font,textInk,mark);
+  if (!updateEditor) return fits;
+  byId('save').disabled = !fits;
+  byId('copy').setCustomValidity(fits ? '' : '카드에 들어갈 수 있도록 문구를 줄여 주세요.');
+  if (!fits) {
+    ctx.fillStyle = textInk;
+    ctx.font = '36px system-ui';
+    ctx.fillText('문구를 줄여 주세요.', 110, 1050);
+    byId('copy').reportValidity();
+  }
+}
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+byId('researchNode').onclick = () => selectNode('research');
+byId('researchRun').onclick = () => { if (prepareResearch()) selectNode('source'); };
+byId('search').onclick = () => {
+  const topic = byId('topic').value.trim();
+  if (!topic) { report('검색할 주제 또는 상호를 입력해 주세요.'); byId('topic').focus(); return; }
+  window.open('https://www.google.com/search?q=' + encodeURIComponent(topic), '_blank', 'noopener,noreferrer');
+};
+for (const id of ['topic', 'notes', 'links', 'facts', 'action']) {
+  byId(id).addEventListener('input', () => {
+    inputVersion++;
+    if (id === 'topic') {
+      topicVersion++;
+      chosen = null;
+      byId('ideas').replaceChildren();
+      byId('refs').hidden = true;
+      byId('suggestions').hidden = true;
+      byId('researchHint').textContent = '';
+      byId('notes').value = '';
+      byId('links').value = '';
+    }
+    if (['topic', 'notes', 'links'].includes(id)) {
+      research = null;
+      byId('researchState').textContent = '다시 확정 필요';
+    }
+    source = null;
+    byId('handoff').hidden = true;
+    byId('sourceState').textContent = '다시 실행 필요';
+    byId('cardState').textContent = '재실행 대기';
+  });
+}
+byId('sourceNode').onclick = () => selectNode('source');
+byId('cardNode').onclick = () => selectNode('card');
+byId('sourceRun').onclick = prepareSource;
+byId('cardRun').onclick = makeCards;
+byId('run').onclick = () => { if (prepareResearch() && prepareSource()) { makeCards(); selectNode('card'); } };
+function changeMode() {
+  const business = currentMode() === 'business';
+  byId('topicLabel').textContent = business ? '상호 또는 사업명' : '주제 또는 키워드';
+  byId('topic').placeholder = business ? '예: 제주 감귤 베이커리' : '예: 제주 반려견 동반 카페';
+  byId('topic').dispatchEvent(new Event('input'));
+}
+for (const radio of document.querySelectorAll('input[name="mode"]')) {
+  radio.addEventListener('change',changeMode);
+}
+byId('sample').onclick = () => {
+  byId('topic').value = '제주 반려견 동반 카페';
+  byId('topic').dispatchEvent(new Event('input'));
+  byId('notes').value = '실내에서 반려견과 함께 쉴 수 있어요.\n10kg 이하 반려견이 입장할 수 있어요.\n실내에서는 캐리어가 필요해요.\n방문 전 반려견 체중을 확인해 주세요.\n이동할 때 쓸 캐리어도 챙겨 주세요.';
+  byId('links').value = '';
+  byId('facts').value = '';
+  byId('action').value = '방문 전 동반 조건을 확인해 주세요.';
+  report('가상의 예시를 채웠습니다.');
+};
+byId('copy').oninput = () => { cards[active].text = byId('copy').value; draw(); };
+byId('highlight').oninput = () => { cards[active].accent = byId('highlight').value; draw(); };
+for (const id of ['cover','bodyPhoto','logo','pagePhoto']) {
+  byId(id).onchange = async event => {
+    const file = event.currentTarget.files[0];
+    const card = cards[active];
+    if (!file) return;
+    try {
+      const image = await createImageBitmap(file);
+      if (id === 'pagePhoto' && !cards.includes(card)) { image.close(); return; }
+      const target = id === 'pagePhoto' ? card : assets;
+      const key = id === 'pagePhoto' ? 'photo' : id;
+      target[key]?.close();
+      target[key] = image;
+      if (id === 'pagePhoto') {
+        delete card.stock;
+        updateStockControls();
+      }
+      draw();
+    } catch {
+      report('이미지를 열 수 없습니다. PNG 또는 JPG 파일을 선택해 주세요.');
+    }
+  };
+}
+byId('save').onclick = () => {
+  const name = String(active + 1).padStart(2, '0') + '.png';
+  canvas.toBlob(blob => {
+    if (blob) download(blob, name);
+    else report('이미지를 저장하지 못했습니다.');
+  });
+};
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+async function zipPngs(images) {
+  const files = [];
+  const directory = [];
+  let offset = 0;
+  let directorySize = 0;
+  for (const [index, image] of images.entries()) {
+    const name = new TextEncoder().encode(String(index + 1).padStart(2,'0') + '.png');
+    const data = new Uint8Array(await image.arrayBuffer());
+    const checksum = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0,0x04034b50,true);
+    local.setUint16(4,20,true);
+    local.setUint16(12,33,true);
+    local.setUint32(14,checksum,true);
+    local.setUint32(18,data.length,true);
+    local.setUint32(22,data.length,true);
+    local.setUint16(26,name.length,true);
+    files.push(local.buffer,name,data);
+
+    const central = new DataView(new ArrayBuffer(46));
+    central.setUint32(0,0x02014b50,true);
+    central.setUint16(4,20,true);
+    central.setUint16(6,20,true);
+    central.setUint16(14,33,true);
+    central.setUint32(16,checksum,true);
+    central.setUint32(20,data.length,true);
+    central.setUint32(24,data.length,true);
+    central.setUint16(28,name.length,true);
+    central.setUint32(42,offset,true);
+    directory.push(central.buffer,name);
+    directorySize += central.byteLength + name.length;
+    offset += local.byteLength + name.length + data.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);
+  end.setUint16(8,images.length,true);
+  end.setUint16(10,images.length,true);
+  end.setUint32(12,directorySize,true);
+  end.setUint32(16,offset,true);
+  return new Blob([...files,...directory,end.buffer],{type:'application/zip'});
+}
+byId('saveAll').onclick = async () => {
+  if (!cards.length || byId('saveAll').disabled) return;
+  byId('saveAll').disabled = true;
+  const snapshots = [];
+  try {
+    for (let page = 0; page < cards.length; page++) {
+      if (!draw(page,false)) {
+        show(page);
+        report(String(page + 1).padStart(2,'0') + '장 문구를 줄인 뒤 다시 저장해 주세요.');
+        return;
+      }
+      snapshots.push(new Promise(resolve => canvas.toBlob(resolve,'image/png')));
+    }
+    draw();
+    const images = await Promise.all(snapshots);
+    if (images.some(image => !image)) throw new Error();
+    download(await zipPngs(images),'cardnews-7pages.zip');
+    report('카드뉴스 PNG 7장을 ZIP으로 저장했습니다.');
+  } catch {
+    draw();
+    report('7장 저장에 실패했습니다. 다시 시도해 주세요.');
+  } finally {
+    byId('saveAll').disabled = false;
+  }
+};
+byId('json').onclick = () => download(new Blob([JSON.stringify({source:renderedSource,style,palette:palette(),cards:cards.map(({text,accent,imageQuery,stock})=>({text,accent,imageQuery,photoSource:stock?.sourceUrl,photographer:stock?.photographer}))}, null, 2)], {type:'application/json'}), 'cardnews.json');
+async function requestAI(path, data) {
+  const response = await fetch('/api/' + path, {
+    method:'POST', headers:{'content-type':'application/json'},
+    body:JSON.stringify({...data,code:byId('code').value})
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+function showIdeas(result, demo = false) {
+  const container = byId('ideas');
+  container.replaceChildren();
+  byId('researchHint').textContent = demo ? '실제 웹 검색을 하지 않은 예시입니다.' : '조사 결과를 보고 사용할 기획안 하나를 골라 주세요.';
+  result.ideas.forEach(idea => {
+    const box = document.createElement('article');
+    const title = document.createElement('strong');
+    const angle = document.createElement('p');
+    const facts = document.createElement('ul');
+    const button = document.createElement('button');
+    title.textContent = idea.title;
+    angle.textContent = idea.angle;
+    for (const fact of idea.facts) {
+      const point = document.createElement('li');
+      point.textContent = fact;
+      facts.append(point);
+    }
+    button.textContent = '이 안 선택';
+    button.addEventListener('click', () => {
+      chosen = idea;
+      byId('notes').value = idea.facts.join('\n');
+      byId('links').value = result.sources.map(item => item.url).join('\n');
+      inputVersion++;
+      if (prepareResearch() && prepareSource()) {
+        selectNode('source');
+        report('선택한 안 · ' + idea.title);
+      }
+    });
+    box.append(title,angle,facts,button);
+    container.append(box);
+  });
+  const refs = byId('refs');
+  refs.replaceChildren();
+  refs.hidden = !result.sources.length;
+  if (result.sources.length) {
+    const heading = document.createElement('h3');
+    heading.textContent = '조사에 사용된 웹 출처';
+    refs.append(heading);
+  }
+  for (const item of result.sources) {
+    const url = new URL(item.url);
+    if (!['https:', 'http:'].includes(url.protocol)) continue;
+    const link = document.createElement('a');
+    const row = document.createElement('p');
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = item.title;
+    row.append(link);
+    refs.append(row);
+  }
+  const frame = byId('suggestions');
+  frame.hidden = !result.suggestions;
+  frame.srcdoc = result.suggestions || '';
+}
+byId('demo').onclick = () => {
+  byId('topic').value = '제주 반려견 동반 카페';
+  byId('topic').dispatchEvent(new Event('input'));
+  showIdeas({sources:[],ideas:[
+    {title:'강아지와 카페 가기 전 확인할 세 가지',angle:'방문 전 체크리스트',facts:['동반 가능 공간을 확인해요.','체중이나 견종 조건이 있는지 확인해요.','이동가방이 필요한지 물어봐요.']},
+    {title:'반려견 동반 가능이면 실내도 되나요?',angle:'고객이 자주 묻는 질문',facts:['실내와 야외 공간을 구분해 봐요.','공식 안내에서 반려견 동반 조건을 찾아요.','안내가 다르면 매장에 문의해요.']},
+    {title:'비 오는 제주에서 강아지와 쉴 곳을 찾는다면',angle:'날씨에 맞는 방문 계획',facts:['실내 동반이 가능한 곳을 찾아요.','앉을 수 있는 자리가 있는지 확인해요.','이동 동선을 짧게 잡아 봐요.']},
+    {title:'우리 강아지 첫 카페 방문 준비',angle:'처음 가는 보호자용 준비 안내',facts:['리드줄과 이동가방을 챙겨요.','방문 전에 매장 이용 안내를 확인해요.','반려견이 쉴 자리를 살펴봐요.']},
+    {title:'우리 카페에 강아지와 함께 오실 때',angle:'사업자용 안내 카드',facts:['반려견 동반 가능 공간을 소개해요.','매장에서 정한 이용 조건을 알려요.','방문 전 문의할 방법을 적어요.']}
+  ]},true);
+};
+byId('aiResearch').onclick = async () => {
+  const topic = byId('topic').value.trim();
+  if (!topic) { byId('researchHint').textContent = '키워드 또는 상호를 먼저 입력해 주세요.'; byId('topic').focus(); return; }
+  if (!features.ready) { byId('researchHint').textContent = 'AI 연결 설정이 필요합니다. 직접 검색이나 예시 추천을 이용해 주세요.'; return; }
+  const version = topicVersion;
+  byId('aiResearch').disabled = true;
+  byId('researchHint').textContent = '웹에서 자료를 찾고 기획안 5개를 만들고 있어요.';
+  try {
+    const result = await requestAI('research',{topic,mode:currentMode()});
+    if (topicVersion === version) showIdeas(result);
+  } catch (problem) {
+    if (topicVersion === version) byId('researchHint').textContent = problem.message;
+  } finally { byId('aiResearch').disabled = false; }
+};
+byId('aiCopy').onclick = async () => {
+  if (!features.ready) { report('AI 연결 설정이 필요합니다. 카드뉴스 단계에서 자료를 직접 배치할 수 있어요.'); return; }
+  if (!prepareSource()) return;
+  const version = inputVersion;
+  byId('aiCopy').disabled = true;
+  report('선택한 안으로 7장 원고를 쓰고 있어요.');
+  try {
+    const result = await requestAI('copy',{source:{...source,style:styles[style].name}});
+    if (version !== inputVersion) return;
+    showCards(result.cards);
+    selectNode('card');
+    report('AI 원고 7장을 만들었습니다.');
+  } catch (problem) { report(problem.message); }
+  finally { byId('aiCopy').disabled = false; }
+};
+byId('aiImage').onclick = async () => {
+  if (!features.imageReady) { report('AI 배경을 사용하려면 강사용 수업 코드 설정이 필요합니다.'); return; }
+  const personalKey = byId('personalKey').value.trim();
+  const prompt = byId('imagePrompt').value.trim();
+  if (!personalKey || !prompt) { report('개인 API 키와 배경 설명을 입력해 주세요.'); return; }
+  const cover = cards[0];
+  byId('personalKey').value = '';
+  byId('aiImage').disabled = true;
+  report('AI 배경을 만들고 있어요.');
+  try {
+    const result = await requestAI('image',{personalKey,prompt});
+    const bytes = Uint8Array.from(atob(result.base64), char => char.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes],{type:result.mime}));
+    if (cover && cards[0] !== cover) { bitmap.close(); return; }
+    if (cover) {
+      cover.photo?.close();
+      cover.photo = bitmap;
+    } else {
+      assets.cover?.close();
+      assets.cover = bitmap;
+    }
+    draw();
+    report('배경을 적용했습니다.');
+  } catch (problem) { report(problem.message); }
+  finally { byId('aiImage').disabled = false; }
+};
+function stockStatus(message) {
+  byId('stockStatus').textContent = message;
+  byId('stockStatus').hidden = !message;
+  if (message) report(message);
+}
+
+function updateStockControls() {
+  byId('fillStock').disabled = stockPending;
+  const replacement = byId('replaceStock');
+  replacement.hidden = !cards.length || active === 0;
+  replacement.disabled = stockPending;
+  const credit = byId('photoCredit');
+  const item = cards[active]?.stock;
+  credit.replaceChildren();
+  credit.hidden = !item;
+  if (item) {
+    const link = document.createElement('a');
+    link.href = item.photographerUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = item.photographer;
+    const source = document.createElement('a');
+    source.href = item.sourceUrl;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    source.textContent = 'Unsplash 원본 사진';
+    credit.append(link,' · ',source);
+  }
+}
+
+async function loadStockPhoto(item) {
+  const response = await fetch(item.imageUrl,{mode:'cors',signal:AbortSignal.timeout(15000)});
+  if (!response.ok) throw new Error('사진을 내려받지 못했습니다.');
+  const blob = await response.blob();
+  if (!/^image\/(jpeg|png|webp)$/.test(blob.type)) throw new Error('지원하지 않는 사진 형식입니다.');
+  return createImageBitmap(blob);
+}
+
+async function fillStockPages(indexes, replace) {
+  if (stockPending) return;
+  if (!cards.length) { stockStatus('먼저 카드뉴스 원고를 만들어 주세요.'); return; }
+  if (!features.stockReady) {
+    stockStatus('Unsplash 키가 설정되지 않았습니다. 배경색을 사용하거나 사진을 직접 올려 주세요.');
+    return;
+  }
+  const set = cards;
+  const targets = new Map(indexes.filter(i => set[i] && (replace || !set[i].photo || set[i].stock)).map(i => [i + 1,{
+    card:set[i],photo:set[i].photo,query:set[i].imageQuery || set[i].accent || set[i].text
+  }]));
+  if (!targets.size) { stockStatus('직접 올린 사진을 유지했습니다. 장별로 다른 사진을 선택할 수 있어요.'); return; }
+  stockPending = true;
+  updateStockControls();
+  stockStatus('Unsplash에서 원고에 맞는 사진을 찾고 있어요.');
+  try {
+    const pages = Array.from(targets,([page,target])=>({page,query:target.query.trim().slice(0,120)}));
+    const result = await requestAI('stock-images',{pages});
+    if (cards !== set) return;
+    const used = new Set(set.flatMap(card => card.stock ? [card.stock.id] : []));
+    const assignments = result.results.map(({page,photos}) => {
+      const target = targets.get(page);
+      if (!target || target.card.photo !== target.photo) return null;
+      const old = target.card.stock;
+      if (old) used.delete(old.id);
+      const item = photos.find(candidate => !used.has(candidate.id) && candidate.id !== old?.id);
+      if (item) used.add(item.id);
+      // Retain the old ID until download succeeds so a failed load cannot create duplicates.
+      if (old) used.add(old.id);
+      return item ? {target,item} : null;
+    }).filter(Boolean);
+    const applied = await Promise.all(assignments.map(async ({target,item}) => {
+      try {
+        const bitmap = await loadStockPhoto(item);
+        if (cards !== set || target.card.photo !== target.photo) { bitmap.close(); return false; }
+        target.card.photo?.close();
+        target.card.photo = bitmap;
+        target.card.stock = item;
+        return item;
+      } catch { return null; }
+    }));
+    if (cards !== set) return;
+    const photos = applied.filter(Boolean);
+    const count = photos.length;
+    draw();
+    let trackingFailed = false;
+    if (count) {
+      try {
+        const event = await requestAI('stock-downloads',{urls:photos.map(item=>item.downloadUrl)});
+        trackingFailed = event.failed > 0;
+      } catch { trackingFailed = true; }
+      if (cards !== set) return;
+    }
+    if (count === targets.size) stockStatus(replace ? '선택한 장의 사진을 교체했습니다.' : '본문 ' + count + '장에 서로 다른 사진을 배치했습니다.');
+    else {
+      const note = result.message || result.results.find(page => page.message)?.message || '사용할 수 있는 다른 사진을 찾지 못했습니다.';
+      stockStatus((count ? count + '장에 사진을 배치했습니다. ' : '') + note + ' 나머지 장은 기존 사진이나 배경색을 유지합니다.');
+    }
+    if (trackingFailed) stockStatus(byId('stockStatus').textContent + ' 일부 사진의 Unsplash 사용 기록을 전송하지 못했습니다.');
+  } catch (problem) {
+    if (cards === set) stockStatus(problem.message + ' 직접 사진을 올릴 수도 있어요.');
+  } finally {
+    stockPending = false;
+    updateStockControls();
+  }
+}
+byId('fillStock').onclick = () => fillStockPages([1,2,3,4,5,6],false);
+byId('replaceStock').onclick = () => fillStockPages([active],true);
+updateStockControls();
+if (location.protocol !== 'file:') {
+  fetch('/api/status').then(response => response.ok ? response.json() : {})
+    .then(result => { features = result; }).catch(() => {});
+}
+</script>
+</html>
